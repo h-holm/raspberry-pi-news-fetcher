@@ -59,7 +59,7 @@ while true; do
   esac
 done
 
-require_cmd ebook-convert timeout mktemp
+require_cmd ebook-convert timeout mktemp python3
 SOURCES=()
 read_sources "$SOURCES_FILE" SOURCES
 [[ -n $OUTPUT_DIR ]] || die "--output-dir is required."
@@ -106,10 +106,24 @@ for src in "${SOURCES[@]}"; do
   start=$SECONDS
 
   if timeout "$TIMEOUT" ebook-convert "$recipe" "$partial" >"$run_log" 2>&1; then
-    mv -f -- "$partial" "$OUTPUT_DIR/$name"
-    log "OK: '$src' -> '$name' ($((SECONDS - start))s)."
-    succeeded+=("$src")
-    if ((VERBOSE)); then cat "$run_log"; else rm -f -- "$run_log"; fi
+    if ! articles=$(count_epub_articles "$partial"); then
+      rm -f -- "$partial"
+      reason="invalid EPUB"
+      warn "FAILED: '$src' ($reason, $((SECONDS - start))s). Full output: '$run_log'. Last lines:"
+      tail -n 15 "$run_log" | sed 's/^/    /' >&2
+      failed+=("$src ($reason)")
+    elif ((articles == 0)); then
+      rm -f -- "$partial"
+      reason="0 articles in EPUB"
+      warn "FAILED: '$src' ($reason, $((SECONDS - start))s). Full output: '$run_log'. Last lines:"
+      tail -n 15 "$run_log" | sed 's/^/    /' >&2
+      failed+=("$src ($reason)")
+    else
+      mv -f -- "$partial" "$OUTPUT_DIR/$name"
+      log "OK: '$src' -> '$name' ($articles articles, $((SECONDS - start))s)."
+      succeeded+=("$src")
+      if ((VERBOSE)); then cat "$run_log"; else rm -f -- "$run_log"; fi
+    fi
   else
     rc=$?
     rm -f -- "$partial"

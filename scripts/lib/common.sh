@@ -101,3 +101,21 @@ acquire_lock() {
 notify() {
   "$SCRIPTS_DIR/notify.sh" "$1" "$2" || warn "Sending notification failed."
 }
+
+# count_epub_articles PATH -> prints the number of distinct article directories
+# inside a Calibre-generated news EPUB. Returns non-zero if PATH is not a valid ZIP.
+count_epub_articles() {
+  python3 - "$1" <<'PY'
+import re
+import sys
+import zipfile
+
+pat = re.compile(r'^((?:.*/)?article_\d+)/[^/]+\.x?html$', re.IGNORECASE)
+try:
+    with zipfile.ZipFile(sys.argv[1]) as zf:
+        articles = {m.group(1) for name in zf.namelist() if (m := pat.match(name))}
+except (OSError, zipfile.BadZipFile):
+    sys.exit(1)
+print(len(articles))
+PY
+}

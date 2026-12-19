@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Fake `ebook-convert` for tests. Built-in recipe titles come from
 # $FAKE_BUILTIN_RECIPES (newline-separated). Any recipe whose name contains "Fail"
-# fails, and one containing "Hang" sleeps. Every conversion is logged to $FAKE_CALLS.
+# fails, "Hang" sleeps, "Empty" writes a valid EPUB with 0 articles, and "Corrupt"
+# writes a non-ZIP file. Every conversion is logged to $FAKE_CALLS.
 if [[ $1 == --list-recipes ]]; then
   echo "Available recipes:"
   while IFS= read -r r; do [[ -n $r ]] && printf '\t%s\n' "$r"; done <<<"${FAKE_BUILTIN_RECIPES:-}"
@@ -11,5 +12,25 @@ printf '%s\n' "$1" >>"$FAKE_CALLS"
 case $1 in
   *Fail*) echo "Traceback: HTTP Error 403: Forbidden" >&2; exit 1 ;;
   *Hang*) sleep 30 ;;
+  *Corrupt*) echo "not a zip" >"$2"; exit 0 ;;
+  *Empty*)
+    echo "Failed to download the following articles:" >&2
+    python3 -c '
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1], "w") as zf:
+    zf.writestr("mimetype", "application/epub+zip")
+    zf.writestr("index.html", "<html></html>")
+    zf.writestr("feed_0/index.html", "<html></html>")
+' "$2"
+    exit 0
+    ;;
 esac
-echo "fake epub for $1" >"$2"
+python3 -c '
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1], "w") as zf:
+    zf.writestr("mimetype", "application/epub+zip")
+    zf.writestr("index.html", "<html></html>")
+    zf.writestr("feed_0/index.html", "<html></html>")
+    zf.writestr("feed_0/article_0/index.html", "<html><body>Article 0</body></html>")
+    zf.writestr("feed_0/article_1/index.html", "<html><body>Article 1</body></html>")
+' "$2"

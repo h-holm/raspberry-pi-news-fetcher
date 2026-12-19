@@ -13,7 +13,7 @@ source "$(dirname "$(realpath "$0")")/lib/common.sh"
 NAME=$1
 [[ ${2:-} == -v ]] && VERBOSE=1
 
-require_cmd ebook-convert
+require_cmd ebook-convert python3
 recipe="$REPO_DIR/recipes/$NAME.recipe"
 [[ -f $recipe ]] || recipe="$NAME.recipe"
 
@@ -24,7 +24,11 @@ args=("$recipe" "$out_dir/test.epub" --test)
 
 log "Testing recipe '$recipe'..."
 if ebook-convert "${args[@]}"; then
-  log "OK: produced $(du -h "$out_dir/test.epub" | cut -f1) EPUB from '$recipe'."
+  if ! articles=$(count_epub_articles "$out_dir/test.epub"); then
+    die "Recipe '$recipe' produced an invalid EPUB."
+  fi
+  ((articles > 0)) || die "Recipe '$recipe' produced an empty EPUB (0 articles)."
+  log "OK: produced $(du -h "$out_dir/test.epub" | cut -f1) EPUB ($articles articles) from '$recipe'."
 else
   die "Recipe '$recipe' failed."
 fi

@@ -18,7 +18,7 @@ config/fetch.sources ─▶ scripts/fetch_news.sh │  Fridays, via cron
               └─ run_rclone_bisync.sh: local folder ⇄ Dropbox ⇄ e-reader
 ```
 
-A source that fails to fetch never blocks the others. Whatever was fetched is still delivered, and failures are logged (and optionally emailed, see [Alerts](#alerts)).
+A source that fails to fetch—or produces an empty EPUB with 0 articles—never blocks the others and is never delivered. Whatever was fetched is still delivered, and failures are logged (and optionally emailed, see [Alerts](#alerts)).
 
 ## Requirements
 
@@ -125,7 +125,7 @@ scripts/test_recipe.sh "The Economist" -v # debug one recipe
 scripts/run_reader.sh alice --dry-run -v  # what would the sync do?
 ```
 
-- **`HTTP Error 403: Forbidden`**: the site blocks the recipe. Try `update_recipe.sh` with the latest upstream recipe.
+- **`HTTP Error 403: Forbidden` or `0 articles in EPUB`**: the site blocks the recipe (Calibre can exit 0 while producing an EPUB with no articles; `fetch_news.sh` rejects these). Try `update_recipe.sh` with the latest upstream recipe, or check whether the upstream recipe requires a newer Calibre version (e.g. `calibre.web.automate` in Calibre ≥ 9.16).
 - **Bisync aborts with "Must run --resync"**: the script retries with a resync automatically. If that also fails, run the command printed in the log by hand.
 
 ## Development

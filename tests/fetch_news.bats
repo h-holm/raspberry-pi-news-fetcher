@@ -79,6 +79,29 @@ fetch() {
   [ "$(stat -c %a "$WORK/fetched"/NZZ-*.epub)" = "664" ]
 }
 
+@test "an EPUB with 0 articles is treated as a failure and not delivered" {
+  printf 'Empty Source\nNZZ\n' >"$WORK/sources"
+  export FAKE_BUILTIN_RECIPES=$'Empty Source\nNZZ'
+  run fetch
+  [ "$status" -eq 0 ]
+  ls "$WORK/fetched"/NZZ-*.epub
+  ! ls "$WORK/fetched"/Empty*
+  [ -z "$(ls -A "$WORK/fetched/.partial")" ]
+  grep -q "^Empty Source (0 articles in EPUB)$" "$LOG_DIR/last_fetch_failures.txt"
+  ls "$LOG_DIR/fetch"/*-"Empty Source.log"
+  [[ $output == *"Failed to download the following articles"* ]]
+}
+
+@test "a corrupt EPUB is treated as a failure and not delivered" {
+  printf 'Corrupt Source\nNZZ\n' >"$WORK/sources"
+  export FAKE_BUILTIN_RECIPES=$'Corrupt Source\nNZZ'
+  run fetch
+  [ "$status" -eq 0 ]
+  ls "$WORK/fetched"/NZZ-*.epub
+  ! ls "$WORK/fetched"/Corrupt*
+  grep -q "^Corrupt Source (invalid EPUB)$" "$LOG_DIR/last_fetch_failures.txt"
+}
+
 @test "usage errors exit 2" {
   run "$SCRIPTS/fetch_news.sh"
   [ "$status" -eq 2 ]
