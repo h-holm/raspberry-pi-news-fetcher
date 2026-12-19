@@ -34,14 +34,14 @@ Developed and run on a Raspberry Pi 4 (Raspberry Pi OS / Debian 13, aarch64). An
 | mutt (optional, alerts) | 2.2 | `sudo apt install mutt` |
 | shellcheck, bats (development) | 0.10, 1.11 | `sudo apt install shellcheck bats` |
 
-To install a current Calibre release alongside (or without touching) Debian's `apt` package on 64-bit Raspberry Pi OS:
+To install a current Calibre release on 64-bit Raspberry Pi OS (isolated to `/opt/calibre`, without desktop integration files):
 
 ```shell
 wget -nv -O- https://download.calibre-ebook.com/linux-installer.sh | sudo sh /dev/stdin install_dir=/opt isolated=y
 sudo ln -sfn /opt/calibre/ebook-convert /usr/local/bin/ebook-convert
 ```
 
-Because [crontab.example](crontab.example) puts `/usr/local/bin` ahead of `/usr/bin`, cron picks up `/opt/calibre/ebook-convert` automatically; removing the symlink and `/opt/calibre` rolls back cleanly. Recipes using `calibre.web.automate` (such as Financial Times) download a headless Camoufox browser (~2.4 GB under `~/.local/share/calibre-dbin`) on first run.
+Recipes using `calibre.web.automate` (such as Financial Times) download a headless Camoufox browser (~2.4 GB under `~/.local/share/calibre-dbin`) on first run.
 
 ## Layout
 
