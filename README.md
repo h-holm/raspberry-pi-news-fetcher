@@ -27,11 +27,21 @@ Developed and run on a Raspberry Pi 4 (Raspberry Pi OS / Debian 13, aarch64). An
 | Tool | Version on my Pi | Install |
 |---|---|---|
 | Bash | 5.2 | preinstalled (needs ≥ 4.4) |
-| Calibre | 8.5 | `sudo apt install calibre` |
-| rclone | 1.76 | see [rclone-setup.md](rclone-setup.md) (needs ≥ 1.66) |
+| Python | 3.13 | preinstalled (standard library only; verifies EPUB article counts) |
+| Calibre | 9.21 | [official Linux installer](https://calibre-ebook.com/download_linux) (see below; `apt` ships 8.5, which lacks `calibre.web.automate` needed by some upstream recipes) |
+| rclone | 1.76.1 | see [rclone-setup.md](rclone-setup.md) (needs ≥ 1.66) |
 | logrotate | 3.22 | `sudo apt install logrotate` |
 | mutt (optional, alerts) | 2.2 | `sudo apt install mutt` |
 | shellcheck, bats (development) | 0.10, 1.11 | `sudo apt install shellcheck bats` |
+
+To install a current Calibre release alongside (or without touching) Debian's `apt` package on 64-bit Raspberry Pi OS:
+
+```shell
+wget -nv -O- https://download.calibre-ebook.com/linux-installer.sh | sudo sh /dev/stdin install_dir=/opt isolated=y
+sudo ln -sfn /opt/calibre/ebook-convert /usr/local/bin/ebook-convert
+```
+
+Because [crontab.example](crontab.example) puts `/usr/local/bin` ahead of `/usr/bin`, cron picks up `/opt/calibre/ebook-convert` automatically; removing the symlink and `/opt/calibre` rolls back cleanly. Recipes using `calibre.web.automate` (such as Financial Times) download a headless Camoufox browser (~2.4 GB under `~/.local/share/calibre-dbin`) on first run.
 
 ## Layout
 
