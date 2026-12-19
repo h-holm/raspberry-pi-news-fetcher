@@ -18,6 +18,9 @@ class Nzz(BasicNewsRecipe):
     no_stylesheets = True
     use_embedded_content = False
     encoding = 'utf-8'
+    timeout = 30
+    simultaneous_downloads = 3
+    ignore_duplicate_articles = {'title', 'url'}
 
     scale_news_images = (600, 400)
     scale_news_images_to_device = True
